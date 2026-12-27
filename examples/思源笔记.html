@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>树爱 GEO · AI品牌推荐度诊断报告</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112e2b;--accent:#087560;--pale:#e1f5e9;--muted:#526964;--line:#d7e3dd}
+body{margin:0;background:#eff3ee;color:var(--ink);font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{max-width:860px;margin:auto;padding:24px 18px 60px}
+header,section{padding:clamp(20px,4vw,36px);border-radius:22px;margin-bottom:16px;background:white}
+header{background:#103b35;color:#fff}
+nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+strong{font-weight:750}
+nav strong{font-size:20px;letter-spacing:1px}
+button{background:transparent;color:inherit;font:inherit;font-size:14px;border:1px solid #9dbaae;border-radius:20px;padding:5px 14px;cursor:pointer}
+h1{font-size:16px;font-weight:500;color:#c0dcd1;margin:24px 0 0}
+h2{font-size:clamp(20px,4vw,25px);line-height:1.4;margin:0 0 16px}
+h3,p{margin:8px 0}
+h3{font-size:17px}
+small,.note{font-size:14px;color:var(--muted)}
+header .note{color:#d4e9e2}
+.brand{font-size:clamp(30px,6vw,46px);font-weight:800;line-height:1.3;margin:6px 0 14px}
+.metric{display:flex;gap:20px;align-items:center;flex-wrap:wrap;border-top:1px solid #427269;padding-top:15px;margin-top:16px}
+.number{font-weight:800;color:#a5f2bd;font-size:clamp(47px,10vw,76px);line-height:1;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+.tag{color:var(--accent);background:var(--pale);padding:3px 9px;border-radius:7px;font-size:14px;font-weight:650}
+.bar{height:9px;background:#ecf1ee;border-radius:8px;margin:8px 0;overflow:hidden}
+.bar i{display:block;height:100%;background:#8fb2a5;transform-origin:left;animation:grow .8s ease-out}
+.focus i{background:var(--accent)}
+@keyframes grow{from{transform:scaleX(0)}}
+article,details{border-top:1px solid var(--line);padding:14px 0 6px}
+summary{cursor:pointer;font-weight:650}
+a{color:var(--accent);text-underline-offset:3px}
+.raw{white-space:pre-wrap}
+footer{text-align:center;color:var(--muted);font-size:14px}
+@media(max-width:520px){main{padding:10px}header,section{padding:19px;margin-bottom:10px;border-radius:16px}.metric{gap:14px}}
+@media(prefers-reduced-motion:reduce){.bar i{animation:none}}
+@media print{
+body,header,section{background:white;color:#102e2b}
+main,header,section{padding:0;margin:0 0 18px}
+header .note,h1,.number{color:#124c42}
+button{display:none}
+article,header,summary{break-inside:avoid}
+h2{break-after:avoid}
+.bar i{animation:none;print-color-adjust:exact}
+a[href]::after{content:" (" attr(href) ")";font-size:10pt}
+}
+</style>
+</head>
+<body>
+<main></main>
+<!-- 填写下方 JSON，替换空对象。所有字符串使用 JSON 序列化，额外将 < 转为 \u003c，避免结束脚本标签。
+brand 品牌，date 日期，environment 环境，mode 为 A/B/C/D，profile 对象及信息依据，finding 关键发现，limit 局限，scope 取样说明。
+samples 数组按题排列，每项 {question,valid,reason,raw,hits,sources}。valid 布尔，仅有效无提示样本为 true。reason 为排除原因，raw 为原答或检索摘要。hits 为出现顺序数组，每项 {name,recommended,detail}，recommended 为明确推荐布尔值，detail 写原文依据、场景、价格等。sources 数组每项 {site,title,url,brands,evidence,kind}，brands 为关联品牌文字，无法确认写“回答级”，kind 为“回答引用”或“公开检索”。
+extra 为补充核验来源数组，与 sources 同结构，不计入统计。actions 数组 3～5 项 {priority,issue,evidence,channel,task,goal}。D 的 samples 仅列问题，valid 均为 false。混合模式分文件输出。
+-->
+<script type="application/json" id="data">{
+  "brand": "思源笔记",
+  "date": "2026-12-27",
+  "environment": "Codex · 网页搜索",
+  "mode": "B",
+  "profile": "官方指南介绍了本地存储、双向链接和 Markdown 编辑。面向个人知识管理。",
+  "finding": "五个问题里，四个检索样本提到了思源笔记。图谱场景的两篇资料介绍了其他工具。",
+  "scope": "每题取两篇相关页面，排除无关结果和重复内容。共 10 个页面。按检索摘要中可识别的相关产品统计，含对比和兼容性提及。",
+  "limit": "本次为一次小样本检索。摘要为内容概述，点击标题可回查原文。页面选择和检索时间会影响结果。",
+  "samples": [
+    {
+      "question": "有哪些支持双向链接的笔记软件，适合整理个人知识库？",
+      "valid": true,
+      "raw": "RoamEdit · 双链与块级大纲\n思源笔记、Notion、Obsidian · 思源支持块引用和双链，文章也对比了 Notion 与 Obsidian",
+      "hits": [
+        {
+          "name": "RoamEdit",
+          "detail": "双链与块级大纲"
+        },
+        {
+          "name": "思源笔记",
+          "detail": "思源支持块引用和双链，文章也对比了 Notion 与 Obsidian"
+        },
+        {
+          "name": "Notion",
+          "detail": "思源支持块引用和双链，文章也对比了 Notion 与 Obsidian"
+        },
+        {
+          "name": "Obsidian",
+          "detail": "思源支持块引用和双链，文章也对比了 Notion 与 Obsidian"
+        }
+      ],
+      "sources": [
+        {
+          "kind": "公开检索",
+          "site": "RoamEdit",
+          "title": "RoamEdit — 你的第二大脑,从一条双向链接开始",
+          "url": "https://roamedit.com/",
+          "brands": "RoamEdit",
+          "evidence": "双链与块级大纲"
+        },
+        {
+          "kind": "公开检索",
+          "site": "少数派",
+          "title": "拜拜，NOTION、Obsidian！2025 最强双链笔记——思源笔记 - 少数派",
+          "url": "https://sspai.com/post/95363",
+          "brands": "思源笔记、Notion、Obsidian",
+          "evidence": "思源支持块引用和双链，文章也对比了 Notion 与 Obsidian"
+        }
+      ]
+    },
+    {
+      "question": "哪些本地笔记软件支持 Markdown 文件？",
+      "valid": true,
+      "raw": "QOwnNotes、Zettlr · 直接读取本地 Markdown 文件\n思源笔记、Obsidian · 思源支持导入文件夹，Obsidian 使用 Markdown 源文件",
+      "hits": [
+        {
+          "name": "QOwnNotes",
+          "detail": "直接读取本地 Markdown 文件"
+        },
+        {
+          "name": "Zettlr",
+          "detail": "直接读取本地 Markdown 文件"
+        },
+        {
+          "name": "思源笔记",
+          "detail": "思源支持导入文件夹，Obsidian 使用 Markdown 源文件"
+        },
+        {
+          "name": "Obsidian",
+          "detail": "思源支持导入文件夹，Obsidian 使用 Markdown 源文件"
+        }
+      ],
+      "sources": [
+        {
+          "kind": "公开检索",
+          "site": "何长权",
+          "title": "2 款免费 Markdown 笔记工具，换软件也能保留原目录",
+          "url": "https://www.hechangquan.com/2-best-local-markdown-note-folders/",
+          "brands": "QOwnNotes、Zettlr",
+          "evidence": "直接读取本地 Markdown 文件"
+        },
+        {
+          "kind": "公开检索",
+          "site": "678PDF",
+          "title": "一款本地优先的笔记软件“思源笔记”支持Markdown所见所得 - 似水之戀 的博客 - 678PDF",
+          "url": "https://www.678pdf.com/blog/xiaoz/943",
+          "brands": "思源笔记、Obsidian",
+          "evidence": "思源支持导入文件夹，Obsidian 使用 Markdown 源文件"
+        }
+      ]
+    },
+    {
+      "question": "想用图谱整理知识，有哪些笔记工具可以选？",
+      "valid": true,
+      "raw": "Molio · 将资料组织为 Wiki 和图谱\nBoardmix、Milanote · 在画布上连接图片与观点",
+      "hits": [
+        {
+          "name": "Molio",
+          "detail": "将资料组织为 Wiki 和图谱"
+        },
+        {
+          "name": "Boardmix",
+          "detail": "在画布上连接图片与观点"
+        },
+        {
+          "name": "Milanote",
+          "detail": "在画布上连接图片与观点"
+        }
+      ],
+      "sources": [
+        {
+          "kind": "公开检索",
+          "site": "Molio",
+          "title": "知识图谱构建工具有哪些推荐？按任务与产物选",
+          "url": "https://molio.cn/blog/knowledge-graph-building-tools.html",
+          "brands": "Molio",
+          "evidence": "将资料组织为 Wiki 和图谱"
+        },
+        {
+          "kind": "公开检索",
+          "site": "Boardmix",
+          "title": "做笔记的软件有哪些？10款工具的记录方式与适用场景 - Boardmix",
+          "url": "https://boardmix.cn/article/note-taking-softwares/",
+          "brands": "Boardmix、Milanote",
+          "evidence": "在画布上连接图片与观点"
+        }
+      ]
+    },
+    {
+      "question": "有哪些适合离线使用的个人知识管理软件？",
+      "valid": true,
+      "raw": "Obsidian、思源笔记、Logseq、Joplin · 本地优先，断网可写\nObsidian、Logseq · 本地资料库和大纲式笔记",
+      "hits": [
+        {
+          "name": "Obsidian",
+          "detail": "本地优先，断网可写"
+        },
+        {
+          "name": "思源笔记",
+          "detail": "本地优先，断网可写"
+        },
+        {
+          "name": "Logseq",
+          "detail": "本地优先，断网可写"
+        },
+        {
+          "name": "Joplin",
+          "detail": "本地优先，断网可写"
+        },
+        {
+          "name": "Obsidian",
+          "detail": "本地资料库和大纲式笔记"
+        },
+        {
+          "name": "Logseq",
+          "detail": "本地资料库和大纲式笔记"
+        }
+      ],
+      "sources": [
+        {
+          "kind": "公开检索",
+          "site": "千流",
+          "title": "笔记与知识管理工具 - 千流",
+          "url": "https://qianliu.com/collection/notes-knowledge.html",
+          "brands": "Obsidian、思源笔记、Logseq、Joplin",
+          "evidence": "本地优先，断网可写"
+        },
+        {
+          "kind": "公开检索",
+          "site": "Worktile",
+          "title": "2026年度盘点：6款优秀本地知识库软件工具对比 - Worktile内容博客",
+          "url": "https://worktile.com/solution-1/archives/180654",
+          "brands": "Obsidian、Logseq",
+          "evidence": "本地资料库和大纲式笔记"
+        }
+      ]
+    },
+    {
+      "question": "哪些笔记软件可以用插件扩展功能？",
+      "valid": true,
+      "raw": "思源笔记 · 官网介绍网页剪藏与插件\nNotion、Obsidian、Flomo、Joplin、思源笔记、飞书、语雀、wolai、Memos · 第三方插件支持导入笔记",
+      "hits": [
+        {
+          "name": "思源笔记",
+          "detail": "官网介绍网页剪藏与插件"
+        },
+        {
+          "name": "Notion",
+          "detail": "第三方插件支持导入笔记"
+        },
+        {
+          "name": "Obsidian",
+          "detail": "第三方插件支持导入笔记"
+        },
+        {
+          "name": "Flomo",
+          "detail": "第三方插件支持导入笔记"
+        },
+        {
+          "name": "Joplin",
+          "detail": "第三方插件支持导入笔记"
+        },
+        {
+          "name": "思源笔记",
+          "detail": "第三方插件支持导入笔记"
+        },
+        {
+          "name": "飞书",
+          "detail": "第三方插件支持导入笔记"
+        },
+        {
+          "name": "语雀",
+          "detail": "第三方插件支持导入笔记"
+        },
+        {
+          "name": "wolai",
+          "detail": "第三方插件支持导入笔记"
+        },
+        {
+          "name": "Memos",
+          "detail": "第三方插件支持导入笔记"
+        }
+      ],
+      "sources": [
+        {
+          "kind": "公开检索",
+          "site": "思源笔记用户指南",
+          "title": "为什么选择思源笔记 | 思源笔记用户指南",
+          "url": "https://siyuannote.com/about",
+          "brands": "思源笔记",
+          "evidence": "官网介绍网页剪藏与插件"
+        },
+        {
+          "kind": "公开检索",
+          "site": "SmartClip",
+          "title": "SmartClip - 一个插件，把网页存进 Notion / Obsidian / 飞书 | AI 摘要 + 图片不失效",
+          "url": "https://www.smartclip.app/zh-CN",
+          "brands": "Notion、Obsidian、Flomo、Joplin、思源笔记、飞书、语雀、wolai、Memos",
+          "evidence": "第三方插件支持导入笔记"
+        }
+      ]
+    }
+  ],
+  "extra": [
+    {
+      "site": "思源笔记用户指南",
+      "kind": "补充核验",
+      "title": "为什么选择思源笔记",
+      "brands": "思源笔记",
+      "url": "https://siyuannote.com/about",
+      "evidence": "核对离线、双向链接及 Markdown 编辑功能。"
+    }
+  ],
+  "actions": [
+    {
+      "priority": "优先",
+      "issue": "图谱场景缺少可见实例",
+      "evidence": "第 3 题的两份资料分别展示 Wiki 图谱和画布整理方式。",
+      "channel": "官方使用指南",
+      "task": "核实支持的图谱能力，展示用三篇笔记建立关联的过程，标出可用版本与限制。",
+      "goal": "场景说明和功能边界"
+    },
+    {
+      "priority": "其次",
+      "issue": "本地文件与导入容易混淆",
+      "evidence": "第 2 题一篇介绍直接读文件，另一篇介绍导入。",
+      "channel": "官方迁移文档",
+      "task": "用同一个笔记目录演示导入和导出，写明原文件是否同步、附件如何处理。",
+      "goal": "迁移方式的可比性"
+    },
+    {
+      "priority": "随后",
+      "issue": "插件来源需要区分",
+      "evidence": "第 5 题同时出现官方剪藏与第三方插件。",
+      "channel": "官方插件指南",
+      "task": "列出官方扩展与第三方工具各自的安装入口、权限和支持范围。",
+      "goal": "插件归属与使用条件"
+    }
+  ]
+}</script>
+<script>
+"use strict"
+const main=document.querySelector('main')
+function add(parent,tag,value='',className=''){
+  const node=document.createElement(tag)
+  node.className=className
+  node.textContent=value
+  parent.append(node)
+  return node
+}
+function section(title){
+  const panel=add(main,'section')
+  add(panel,'h2',title)
+  return panel
+}
+function source(parent,s,index){
+  const box=add(parent,'article')
+  add(box,'div',[index,s.kind,s.site,s.brands].filter(Boolean).join(' · '),'note')
+  const title=add(box,'a',s.title||s.site||'原始资料')
+  try{
+    const url=new URL(s.url)
+    if(!/^https?:\/\//i.test(s.url)||url.username||url.password) throw Error()
+    title.href=url.href
+    title.target='_blank'
+    title.rel='noopener noreferrer'
+  }catch{add(box,'small',' · 未提供有效链接')}
+  add(box,'p',s.evidence)
+}
+function render(d){
+  const mode=d.mode
+  const label={A:'独立问答',B:'联网公开信息',C:'用户导入',D:'离线基础诊断'}[mode]
+  if(!label||!d.brand||!Array.isArray(d.samples)){
+    add(main,'p','树爱 GEO · 请填入诊断数据后查看报告。')
+    return
+  }
+  document.title=d.brand+' · 树爱 GEO'
+  const search=mode==='B'
+  const names=new Map(),sites=new Map()
+  let count=0
+  d.samples.forEach((s,i)=>{
+    if(mode==='D'||s.valid!==true) return
+    count++
+    const seen=new Map()
+    for(const hit of s.hits||[]){
+      if(!hit.name) continue
+      const entry=seen.get(hit.name)||{recommended:false,details:new Set()}
+      entry.recommended ||= hit.recommended===true
+      if(hit.detail) entry.details.add(hit.detail)
+      seen.set(hit.name,entry)
+    }
+    for(const [name,hit] of seen){
+      const total=names.get(name)||{mentions:0,recs:0,notes:[]}
+      total.mentions++
+      if(hit.recommended&&!search) total.recs++
+      if(hit.details.size) total.notes.push('第'+(i+1)+'题 '+[...hit.details].join('，'))
+      names.set(name,total)
+    }
+    for(const site of new Set((s.sources||[]).map(x=>x.site).filter(Boolean))){
+      sites.set(site,(sites.get(site)||0)+1)
+    }
+  })
+  const target=names.get(d.brand)||{mentions:0,recs:0,notes:[]}
+  if(count) names.set(d.brand,target)
+  const top=add(main,'header')
+  const nav=add(top,'nav','','row')
+  add(nav,'strong','树爱 GEO')
+  const print=add(nav,'button','打印 / 保存 PDF')
+  print.onclick=()=>window.print()
+  add(top,'h1','AI品牌推荐度诊断报告')
+  add(top,'div',d.brand,'brand')
+  add(top,'div',[label,d.environment,d.date].filter(Boolean).join(' · '),'note')
+  const metric=add(top,'div','','metric')
+  if(count){
+    const n=search?target.mentions:target.recs
+    const value=mode==='A'?Math.round(1000*n/count)/10+'%':search?n+' / '+count:n+' 条'
+    const number=add(metric,'strong',value,'number')
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      number.animate([{opacity:.2,transform:'translateY(8px)'},{opacity:1,transform:'none'}],450)
+    }
+    const caption=add(metric,'div')
+    add(caption,'strong',search?'公开检索覆盖':mode==='A'?'样本推荐率':'导入样本明确推荐')
+    add(caption,'div',search?'出现题数 / 有效检索题数':'明确推荐 '+n+' / 有效回答 '+count,'note')
+    add(top,'p','共 '+d.samples.length+' 题 · 有效'+(search?'检索':'回答')+' '+count+' · 提及 '+target.mentions+' 题')
+  }else{
+    add(metric,'strong','暂无有效检测数据')
+    add(top,'p','问题 '+d.samples.length+' 道')
+  }
+  if(search) add(top,'p','本次为联网公开信息诊断，未进行独立消费者问答采样。','note')
+  if(mode==='A') add(top,'p','当前 Agent 环境与消费者 App 可能有差异。','note')
+  add(top,'p',d.finding)
+  const comparison=section(search?'公开检索中谁更常出现？':mode==='D'?'品牌信息检查':mode==='C'?'导入样本中推荐了谁？':'AI更经常推荐谁？')
+  add(comparison,'p',d.profile,'note')
+  if(count){
+    const rank=t=>search?t.mentions:t.recs
+    add(comparison,'p',search?'按出现题数统计，同题只计一次。':'按明确推荐回答数统计，同一回答只计一次。','note')
+    for(const [name,total] of [...names].sort((a,b)=>rank(b[1])-rank(a[1]))){
+      const box=add(comparison,'article')
+      const row=add(box,'div','','row')
+      const title=add(row,'strong',name)
+      if(name===d.brand){
+        add(title,'span',' · 检测品牌','tag')
+        box.className='focus'
+      }
+      add(row,'strong',rank(total)+(search?' 题':' 条'))
+      const bar=add(box,'div','','bar')
+      add(bar,'i').style.width=100*rank(total)/count+'%'
+      if(!search) add(box,'small','提及 '+total.mentions+' 条')
+      if(total.notes.length) add(box,'div',total.notes.join(' · '),'note')
+    }
+  }
+  const evidence=section('这些信息来自哪里？')
+  add(evidence,'p',d.scope,'note')
+  if(sites.size) add(evidence,'p','按涉及题数统计 · '+[...sites].sort((a,b)=>b[1]-a[1]).map(([s,n])=>s+' '+n+' 题').join(' · '))
+  else add(evidence,'p','暂无可统计的样本来源。')
+  d.samples.forEach((s,i)=>{
+    if(mode!=='D'&&s.valid===true) for(const ref of s.sources||[]) source(evidence,ref,'第'+(i+1)+'题')
+  })
+  for(const ref of d.extra||[]) source(evidence,ref,'补充核验')
+  const actions=section('你接下来可以做什么？')
+  for(const a of d.actions||[]){
+    const box=add(actions,'article')
+    add(box,'span',a.priority,'tag')
+    add(box,'h3',a.issue)
+    add(box,'p',a.evidence,'note')
+    add(box,'p',a.channel+' · '+a.task)
+    add(box,'small','改善 '+a.goal)
+  }
+  const records=section('检测样本与证据')
+  d.samples.forEach((s,i)=>{
+    const box=add(records,'details')
+    add(box,'summary',(i+1)+'  '+s.question)
+    if(!s.valid) add(box,'p',s.reason||'未纳入统计','note')
+    add(box,'p',s.raw,'raw')
+    for(const ref of s.sources||[]) source(box,ref,'第'+(i+1)+'题')
+  })
+  add(records,'p',d.limit,'note')
+  add(main,'footer','树爱 GEO · '+d.brand)
+}
+try{render(JSON.parse(document.querySelector('#data').textContent))}
+catch{main.replaceChildren();add(main,'p','数据格式有误，请检查报告内的 JSON。')}
+let closed=[]
+window.onbeforeprint=()=>{
+  closed=[...document.querySelectorAll('details:not([open])')]
+  closed.forEach(d=>d.open=true)
+}
+window.onafterprint=()=>closed.forEach(d=>d.open=false)
+</script>
+</body>
+</html>

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>树爱 GEO · AI品牌推荐度诊断报告</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#112e2b;--accent:#087560;--pale:#e1f5e9;--muted:#526964;--line:#d7e3dd}
+body{margin:0;background:#eff3ee;color:var(--ink);font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;overflow-wrap:anywhere}
+main{max-width:860px;margin:auto;padding:24px 18px 60px}
+header,section{padding:clamp(20px,4vw,36px);border-radius:22px;margin-bottom:16px;background:white}
+header{background:#103b35;color:#fff}
+nav,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+strong{font-weight:750}
+nav strong{font-size:20px;letter-spacing:1px}
+button{background:transparent;color:inherit;font:inherit;font-size:14px;border:1px solid #9dbaae;border-radius:20px;padding:5px 14px;cursor:pointer}
+h1{font-size:16px;font-weight:500;color:#c0dcd1;margin:24px 0 0}
+h2{font-size:clamp(20px,4vw,25px);line-height:1.4;margin:0 0 16px}
+h3,p{margin:8px 0}
+h3{font-size:17px}
+small,.note{font-size:14px;color:var(--muted)}
+header .note{color:#d4e9e2}
+.brand{font-size:clamp(30px,6vw,46px);font-weight:800;line-height:1.3;margin:6px 0 14px}
+.metric{display:flex;gap:20px;align-items:center;flex-wrap:wrap;border-top:1px solid #427269;padding-top:15px;margin-top:16px}
+.number{font-weight:800;color:#a5f2bd;font-size:clamp(47px,10vw,76px);line-height:1;letter-spacing:-2px;font-variant-numeric:tabular-nums}
+.tag{color:var(--accent);background:var(--pale);padding:3px 9px;border-radius:7px;font-size:14px;font-weight:650}
+.bar{height:9px;background:#ecf1ee;border-radius:8px;margin:8px 0;overflow:hidden}
+.bar i{display:block;height:100%;background:#8fb2a5;transform-origin:left;animation:grow .8s ease-out}
+.focus i{background:var(--accent)}
+@keyframes grow{from{transform:scaleX(0)}}
+article,details{border-top:1px solid var(--line);padding:14px 0 6px}
+summary{cursor:pointer;font-weight:650}
+a{color:var(--accent);text-underline-offset:3px}
+.raw{white-space:pre-wrap}
+footer{text-align:center;color:var(--muted);font-size:14px}
+@media(max-width:520px){main{padding:10px}header,section{padding:19px;margin-bottom:10px;border-radius:16px}.metric{gap:14px}}
+@media(prefers-reduced-motion:reduce){.bar i{animation:none}}
+@media print{
+body,header,section{background:white;color:#102e2b}
+main,header,section{padding:0;margin:0 0 18px}
+header .note,h1,.number{color:#124c42}
+button{display:none}
+article,header,summary{break-inside:avoid}
+h2{break-after:avoid}
+.bar i{animation:none;print-color-adjust:exact}
+a[href]::after{content:" (" attr(href) ")";font-size:10pt}
+}
+</style>
+</head>
+<body>
+<main></main>
+<!-- 填写下方 JSON，替换空对象。所有字符串使用 JSON 序列化，额外将 < 转为 \u003c，避免结束脚本标签。
+brand 品牌，date 日期，environment 环境，mode 为 A/B/C/D，profile 对象及信息依据，finding 关键发现，limit 局限，scope 取样说明。
+samples 数组按题排列，每项 {question,valid,reason,raw,hits,sources}。valid 布尔，仅有效无提示样本为 true。reason 为排除原因，raw 为原答或检索摘要。hits 为出现顺序数组，每项 {name,recommended,detail}，recommended 为明确推荐布尔值，detail 写原文依据、场景、价格等。sources 数组每项 {site,title,url,brands,evidence,kind}，brands 为关联品牌文字，无法确认写“回答级”，kind 为“回答引用”或“公开检索”。
+extra 为补充核验来源数组，与 sources 同结构，不计入统计。actions 数组 3～5 项 {priority,issue,evidence,channel,task,goal}。D 的 samples 仅列问题，valid 均为 false。混合模式分文件输出。
+-->
+<script type="application/json" id="data">{}</script>
+<script>
+"use strict"
+const main=document.querySelector('main')
+function add(parent,tag,value='',className=''){
+  const node=document.createElement(tag)
+  node.className=className
+  node.textContent=value
+  parent.append(node)
+  return node
+}
+function section(title){
+  const panel=add(main,'section')
+  add(panel,'h2',title)
+  return panel
+}
+function source(parent,s,index){
+  const box=add(parent,'article')
+  add(box,'div',[index,s.kind,s.site,s.brands].filter(Boolean).join(' · '),'note')
+  const title=add(box,'a',s.title||s.site||'原始资料')
+  try{
+    const url=new URL(s.url)
+    if(!/^https?:\/\//i.test(s.url)||url.username||url.password) throw Error()
+    title.href=url.href
+    title.target='_blank'
+    title.rel='noopener noreferrer'
+  }catch{add(box,'small',' · 未提供有效链接')}
+  add(box,'p',s.evidence)
+}
+function render(d){
+  const mode=d.mode
+  const label={A:'独立问答',B:'联网公开信息',C:'用户导入',D:'离线基础诊断'}[mode]
+  if(!label||!d.brand||!Array.isArray(d.samples)){
+    add(main,'p','树爱 GEO · 请填入诊断数据后查看报告。')
+    return
+  }
+  document.title=d.brand+' · 树爱 GEO'
+  const search=mode==='B'
+  const names=new Map(),sites=new Map()
+  let count=0
+  d.samples.forEach((s,i)=>{
+    if(mode==='D'||s.valid!==true) return
+    count++
+    const seen=new Map()
+    for(const hit of s.hits||[]){
+      if(!hit.name) continue
+      const entry=seen.get(hit.name)||{recommended:false,details:new Set()}
+      entry.recommended ||= hit.recommended===true
+      if(hit.detail) entry.details.add(hit.detail)
+      seen.set(hit.name,entry)
+    }
+    for(const [name,hit] of seen){
+      const total=names.get(name)||{mentions:0,recs:0,notes:[]}
+      total.mentions++
+      if(hit.recommended&&!search) total.recs++
+      if(hit.details.size) total.notes.push('第'+(i+1)+'题 '+[...hit.details].join('，'))
+      names.set(name,total)
+    }
+    for(const site of new Set((s.sources||[]).map(x=>x.site).filter(Boolean))){
+      sites.set(site,(sites.get(site)||0)+1)
+    }
+  })
+  const target=names.get(d.brand)||{mentions:0,recs:0,notes:[]}
+  if(count) names.set(d.brand,target)
+  const top=add(main,'header')
+  const nav=add(top,'nav','','row')
+  add(nav,'strong','树爱 GEO')
+  const print=add(nav,'button','打印 / 保存 PDF')
+  print.onclick=()=>window.print()
+  add(top,'h1','AI品牌推荐度诊断报告')
+  add(top,'div',d.brand,'brand')
+  add(top,'div',[label,d.environment,d.date].filter(Boolean).join(' · '),'note')
+  const metric=add(top,'div','','metric')
+  if(count){
+    const n=search?target.mentions:target.recs
+    const value=mode==='A'?Math.round(1000*n/count)/10+'%':search?n+' / '+count:n+' 条'
+    const number=add(metric,'strong',value,'number')
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      number.animate([{opacity:.2,transform:'translateY(8px)'},{opacity:1,transform:'none'}],450)
+    }
+    const caption=add(metric,'div')
+    add(caption,'strong',search?'公开检索覆盖':mode==='A'?'样本推荐率':'导入样本明确推荐')
+    add(caption,'div',search?'出现题数 / 有效检索题数':'明确推荐 '+n+' / 有效回答 '+count,'note')
+    add(top,'p','共 '+d.samples.length+' 题 · 有效'+(search?'检索':'回答')+' '+count+' · 提及 '+target.mentions+' 题')
+  }else{
+    add(metric,'strong','暂无有效检测数据')
+    add(top,'p','问题 '+d.samples.length+' 道')
+  }
+  if(search) add(top,'p','本次为联网公开信息诊断，未进行独立消费者问答采样。','note')
+  if(mode==='A') add(top,'p','当前 Agent 环境与消费者 App 可能有差异。','note')
+  add(top,'p',d.finding)
+  const comparison=section(search?'公开检索中谁更常出现？':mode==='D'?'品牌信息检查':mode==='C'?'导入样本中推荐了谁？':'AI更经常推荐谁？')
+  add(comparison,'p',d.profile,'note')
+  if(count){
+    const rank=t=>search?t.mentions:t.recs
+    add(comparison,'p',search?'按出现题数统计，同题只计一次。':'按明确推荐回答数统计，同一回答只计一次。','note')
+    for(const [name,total] of [...names].sort((a,b)=>rank(b[1])-rank(a[1]))){
+      const box=add(comparison,'article')
+      const row=add(box,'div','','row')
+      const title=add(row,'strong',name)
+      if(name===d.brand){
+        add(title,'span',' · 检测品牌','tag')
+        box.className='focus'
+      }
+      add(row,'strong',rank(total)+(search?' 题':' 条'))
+      const bar=add(box,'div','','bar')
+      add(bar,'i').style.width=100*rank(total)/count+'%'
+      if(!search) add(box,'small','提及 '+total.mentions+' 条')
+      if(total.notes.length) add(box,'div',total.notes.join(' · '),'note')
+    }
+  }
+  const evidence=section('这些信息来自哪里？')
+  add(evidence,'p',d.scope,'note')
+  if(sites.size) add(evidence,'p','按涉及题数统计 · '+[...sites].sort((a,b)=>b[1]-a[1]).map(([s,n])=>s+' '+n+' 题').join(' · '))
+  else add(evidence,'p','暂无可统计的样本来源。')
+  d.samples.forEach((s,i)=>{
+    if(mode!=='D'&&s.valid===true) for(const ref of s.sources||[]) source(evidence,ref,'第'+(i+1)+'题')
+  })
+  for(const ref of d.extra||[]) source(evidence,ref,'补充核验')
+  const actions=section('你接下来可以做什么？')
+  for(const a of d.actions||[]){
+    const box=add(actions,'article')
+    add(box,'span',a.priority,'tag')
+    add(box,'h3',a.issue)
+    add(box,'p',a.evidence,'note')
+    add(box,'p',a.channel+' · '+a.task)
+    add(box,'small','改善 '+a.goal)
+  }
+  const records=section('检测样本与证据')
+  d.samples.forEach((s,i)=>{
+    const box=add(records,'details')
+    add(box,'summary',(i+1)+'  '+s.question)
+    if(!s.valid) add(box,'p',s.reason||'未纳入统计','note')
+    add(box,'p',s.raw,'raw')
+    for(const ref of s.sources||[]) source(box,ref,'第'+(i+1)+'题')
+  })
+  add(records,'p',d.limit,'note')
+  add(main,'footer','树爱 GEO · '+d.brand)
+}
+try{render(JSON.parse(document.querySelector('#data').textContent))}
+catch{main.replaceChildren();add(main,'p','数据格式有误，请检查报告内的 JSON。')}
+let closed=[]
+window.onbeforeprint=()=>{
+  closed=[...document.querySelectorAll('details:not([open])')]
+  closed.forEach(d=>d.open=true)
+}
+window.onafterprint=()=>closed.forEach(d=>d.open=false)
+</script>
+</body>
+</html>
